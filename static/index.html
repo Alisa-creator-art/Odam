@@ -287,12 +287,14 @@
     font-size: 11px; color: var(--accent-soft); margin-top: 9px; font-weight: 600;
     background: var(--accent-wash); border-radius: 999px; display: inline-block; padding: 2px 9px;
   }
-  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 22px; }
+  .stat-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
+  @media (max-width: 620px) { .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
   .stat {
     background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
-    padding: 13px 15px; box-shadow: var(--shadow-sm);
+    padding: 12px 13px; box-shadow: var(--shadow-sm); min-width: 0;
   }
-  .stat b { display: block; font: 600 23px/1.15 var(--serif); color: var(--accent-soft); letter-spacing: -.3px; }
+  .stat b { display: block; font: 600 22px/1.15 var(--serif); color: var(--accent-soft); letter-spacing: -.3px; }
+  .stat span { overflow-wrap: anywhere; }
   .stat span { font-size: 12px; color: var(--ink-dim); }
 
   /* ---- yarışmalar ---- */
@@ -446,7 +448,7 @@
       <button type="button" class="primary" id="new-race-btn">Yarışma aç</button>
     </div>
     <div class="newlib" style="margin-bottom:16px">
-      <input type="text" id="join-code" placeholder="Davet kodu" maxlength="8" style="max-width:180px;text-transform:uppercase" aria-label="Davet kodu">
+      <input type="text" id="join-code" placeholder="Davet kodu" maxlength="8" style="max-width:180px" aria-label="Davet kodu">
       <input type="text" id="join-name" placeholder="Adın" maxlength="40" style="max-width:130px" aria-label="Adın">
       <button type="button" class="ghost" id="join-race-btn">Koda katıl</button>
       <span class="hint" id="join-hint"></span>
