@@ -179,6 +179,98 @@ async def join_race(code: str, payload: MemberJoin):
     return data
 
 
+@app.get("/api/export", include_in_schema=False)
+async def export_races():
+    """Tüm yarışmaların yedeği (jetonlar dahil: geri yüklenince sayaçlar çalışsın)."""
+    with connection() as db:
+        races = db.execute("SELECT * FROM races ORDER BY created_at").fetchall()
+        data = []
+        for race in races:
+            members = db.execute(
+                "SELECT name, books, token FROM members WHERE code = ? ORDER BY id",
+                (race["code"],),
+            ).fetchall()
+            data.append({
+                "code": race["code"],
+                "name": race["name"],
+                "target": race["target"],
+                "month": race["month"],
+                "created_at": race["created_at"],
+                "members": [
+                    {"name": m["name"], "books": m["books"], "token": m["token"]}
+                    for m in members
+                ],
+            })
+    return {
+        "app": "odam",
+        "version": 1,
+        "exported_at": int(time.time()),
+        "races": data,
+    }
+
+
+class ImportPayload(BaseModel):
+    races: list = Field(default_factory=list)
+
+
+@app.post("/api/import", include_in_schema=False)
+async def import_races(payload: ImportPayload):
+    """Yedeği geri yükler.
+
+    Mevcut yarışma ezilmez, üyeler ada göre birleştirilir; sayaç yalnızca
+    yedekteki değer daha yüksekse güncellenir (kimse geriye düşmesin).
+    """
+    restored = {"races": 0, "members": 0, "updated": 0}
+    now = int(time.time())
+    with connection() as db:
+        for race in payload.races:
+            if not isinstance(race, dict):
+                continue
+            code = str(race.get("code") or "").strip().upper()
+            if not code or len(code) > 16:
+                continue
+            name = str(race.get("name") or "Yarışma")[:60]
+            try:
+                target = max(1, min(1000, int(race.get("target") or 10)))
+            except (TypeError, ValueError):
+                target = 10
+            month = str(race.get("month") or current_month())[:7]
+            existing = db.execute("SELECT code FROM races WHERE code = ?", (code,)).fetchone()
+            if existing is None:
+                db.execute(
+                    "INSERT INTO races (code, name, target, month, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (code, name, target, month, now),
+                )
+                restored["races"] += 1
+            for member in race.get("members") or []:
+                if not isinstance(member, dict):
+                    continue
+                member_name = str(member.get("name") or "").strip()[:40]
+                if not member_name:
+                    continue
+                try:
+                    books = max(0, min(10000, int(member.get("books") or 0)))
+                except (TypeError, ValueError):
+                    books = 0
+                row = db.execute(
+                    "SELECT id, books FROM members WHERE code = ? AND name = ?",
+                    (code, member_name),
+                ).fetchone()
+                if row is None:
+                    db.execute(
+                        "INSERT INTO members (code, name, books, token, updated_at) VALUES (?, ?, ?, ?, ?)",
+                        (code, member_name, books, str(member.get("token") or secrets.token_urlsafe(24)), now),
+                    )
+                    restored["members"] += 1
+                elif books > row["books"]:
+                    db.execute(
+                        "UPDATE members SET books = ?, updated_at = ? WHERE id = ?",
+                        (books, now, row["id"]),
+                    )
+                    restored["updated"] += 1
+    return restored
+
+
 @app.post("/api/races/{code}/books", include_in_schema=False)
 async def update_books(code: str, payload: BooksUpdate):
     code = code.upper()
