@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odam</title>
+<meta name="theme-color" content="#14100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Odam">
+<style>
+  :root {
+    --bg: #14100e;
+    --panel: #1d1714;
+    --panel-2: #241d19;
+    --line: #362b25;
+    --ink: #f3e9e1;
+    --ink-soft: #b9a99e;
+    --ink-dim: #8a7a70;
+    --accent: #c99a6b;
+    --accent-soft: #e8c9a6;
+    --danger: #c96b6b;
+    --ok: #7fae86;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #2a211b 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #221a16 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 22px 18px 60px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header.top {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  h1 {
+    font: 600 30px/1.15 Georgia, "Times New Roman", serif;
+    letter-spacing: .5px; margin: 0;
+  }
+  h1 span { color: var(--accent); }
+  .hint { color: var(--ink-dim); font-size: 13px; margin: 0; }
+
+  /* ---- oda resmi ---- */
+  .room {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: linear-gradient(160deg, #241d19, #1a1411);
+    aspect-ratio: 16 / 7;
+    min-height: 190px;
+    display: grid;
+    place-items: center;
+  }
+  .room img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .room .empty {
+    text-align: center; padding: 26px; color: var(--ink-soft);
+  }
+  .room .empty strong { display: block; font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+  .room .badge {
+    position: absolute; left: 14px; bottom: 14px;
+    background: rgba(20,16,14,.72); backdrop-filter: blur(6px);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; font-size: 12.5px; color: var(--accent-soft);
+    max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .room-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* ---- düğmeler ---- */
+  button, .file-btn {
+    font: inherit; font-size: 14px;
+    background: var(--panel-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 11px;
+    padding: 9px 14px; cursor: pointer;
+    transition: border-color .15s, background .15s, transform .05s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  button:hover, .file-btn:hover { border-color: var(--accent); background: #2c231d; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); color: #241a12; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: var(--accent-soft); border-color: var(--accent-soft); }
+  button.ghost { background: transparent; }
+  button.small { padding: 5px 10px; font-size: 13px; border-radius: 9px; }
+  button.danger:hover { border-color: var(--danger); color: #f0c0c0; }
+  .file-btn { position: relative; overflow: hidden; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  /* ---- kitaplık ---- */
+  section.libs { margin-top: 34px; }
+  .libs-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  h2 {
+    font: 600 20px/1.2 Georgia, serif; margin: 0; letter-spacing: .3px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .lib {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .lib-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lib-stats { font-size: 12px; color: var(--ink-dim); width: 100%; margin-top: -4px; }
+  .lib-title {
+    font: 600 16.5px/1.3 Georgia, serif; color: var(--accent-soft);
+    flex: 1; min-width: 0; overflow-wrap: anywhere;
+  }
+  .count { font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+  ul.books { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  ul.books li {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: var(--panel-2); border: 1px solid #2e2520;
+    border-radius: 11px; padding: 9px 10px;
+  }
+  .book-body { flex: 1; min-width: 0; }
+  .book-title { font-size: 14.5px; overflow-wrap: anywhere; }
+  .book-meta { font-size: 12.5px; color: var(--ink-dim); margin-top: 2px; }
+  .book-note { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; font-style: italic; }
+  /* ---- kitap kapağı + okuma durumu + puan ---- */
+  .cover {
+    width: 38px; height: 54px; flex: 0 0 auto; border-radius: 5px;
+    background: #2b2119; border: 1px solid #3a2e26; object-fit: cover; display: block;
+  }
+  .cover.ph {
+    display: grid; place-items: center; font: 600 16px/1 Georgia, serif;
+    color: var(--accent); background: linear-gradient(150deg, #33271f, #241b16);
+  }
+  .book-body { flex: 1; min-width: 0; }
+  .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
+  .status-chip {
+    font-size: 11.5px; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer;
+    background: #1b1512;
+  }
+  .status-chip[data-status="okuyorum"] { border-color: #7f9fbf; color: #a9c6e2; }
+  .status-chip[data-status="okudum"] { border-color: var(--ok); color: #a8d3ae; }
+  .status-chip[data-status="biraktim"] { border-color: #a98a5f; color: #d8bd94; }
+  .stars { display: inline-flex; gap: 1px; }
+  .stars button {
+    background: none; border: 0; padding: 0 1px; font-size: 14px;
+    color: #5c4d43; cursor: pointer; line-height: 1;
+  }
+  .stars button.on { color: var(--accent); }
+  .stars button:hover { transform: none; background: none; }
+  .book-tools { display: flex; flex-direction: column; gap: 4px; }
+  .empty-lib { color: var(--ink-dim); font-size: 13.5px; padding: 4px 2px 2px; }
+  .add-book { display: flex; flex-direction: column; gap: 7px; }
+  .add-book input, .add-book textarea, .newlib input {
+    font: inherit; font-size: 14px;
+    background: #171210; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%;
+  }
+  .add-book textarea { resize: vertical; min-height: 38px; }
+  input:focus, textarea:focus, button:focus-visible, .file-btn:focus-within {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+  .row { display: flex; gap: 7px; }
+  .row > * { min-width: 0; }
+  .newlib { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .newlib input { flex: 1; min-width: 180px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px);
+    background: #2b2119; border: 1px solid var(--accent); color: var(--ink);
+    padding: 10px 16px; border-radius: 999px; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    max-width: calc(100vw - 40px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 520px) {
+    body { padding: 16px 12px 60px; }
+    h1 { font-size: 25px; }
+    .room { aspect-ratio: 4 / 3; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Oda<span>m</span></h1>
+    <p class="hint" id="saved-hint">Her değişiklik bu cihazda saklanır.</p>
+  </header>
+
+  <div class="room" id="room">
+    <div class="empty" id="room-empty">
+      <strong>Odanın resmi yok</strong>
+      Odanın bir fotoğrafını ekle; burada dursun.
+    </div>
+    <img id="room-img" alt="Odamın resmi" hidden>
+    <div class="badge" id="room-badge" hidden></div>
+  </div>
+  <div class="room-actions">
+    <label class="file-btn">📷 Oda resmi seç
+      <input type="file" id="room-file" accept="image/*">
+    </label>
+    <button type="button" class="ghost small" id="room-remove" hidden>Resmi kaldır</button>
+  </div>
+
+  <section class="libs">
+    <div class="libs-head">
+      <h2>Kitaplıklar</h2>
+      <span class="hint" id="lib-count"></span>
+    </div>
+
+    <div class="newlib" style="margin-bottom:16px">
+      <input type="text" id="new-lib" placeholder="Yeni kitaplık adı (ör. Okunacaklar)" maxlength="60">
+      <button type="button" class="primary" id="new-lib-btn">Kitaplık ekle</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "odam.v1";
+  var state = { roomImage: null, roomName: "", libraries: [] };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var toastTimer = null;
+
+  function toast(text) {
+    var el = $("toast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+      state.roomImage = typeof parsed.roomImage === "string" ? parsed.roomImage : null;
+      state.roomName = typeof parsed.roomName === "string" ? parsed.roomName : "";
+      state.libraries = Array.isArray(parsed.libraries) ? parsed.libraries.map(function (lib) {
+        return {
+          id: String(lib.id || uid()),
+          name: String(lib.name || "Kitaplık"),
+          books: Array.isArray(lib.books) ? lib.books.map(function (b) {
+            return {
+              id: String(b.id || uid()),
+              title: String(b.title || ""),
+              author: String(b.author || ""),
+              note: String(b.note || ""),
+              status: ["okuyorum", "okudum", "biraktim"].indexOf(b.status) >= 0 ? b.status : "",
+              rating: Math.min(5, Math.max(0, parseInt(b.rating, 10) || 0)),
+              cover: typeof b.cover === "string" ? b.cover : null
+            };
+          }) : []
+        };
+      }) : [];
+    } catch (err) {
+      console.warn("Odam: kayıt okunamadı", err);
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      $("saved-hint").textContent = "Kaydedildi · " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    } catch (err) {
+      // Kota dolu ya da gizli mod: sessizce kaybetme, kullanıcıya söyle.
+      $("saved-hint").textContent = "Kaydedilemedi (depolama dolu olabilir)";
+      toast("Değişiklik kaydedilemedi. Oda resmi çok büyük olabilir.");
+      console.warn("Odam: kayıt başarısız", err);
+    }
+  }
+
+  /* ---------- oda resmi ---------- */
+  function renderRoom() {
+    var img = $("room-img");
+    var empty = $("room-empty");
+    var badge = $("room-badge");
+    var removeBtn = $("room-remove");
+    if (state.roomImage) {
+      img.src = state.roomImage;
+      img.hidden = false;
+      empty.hidden = true;
+      removeBtn.hidden = false;
+      if (state.roomName) {
+        badge.textContent = state.roomName;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    } else {
+      img.removeAttribute("src");
+      img.hidden = true;
+      empty.hidden = false;
+      badge.hidden = true;
+      removeBtn.hidden = true;
+    }
+  }
+
+  // Resmi tarayıcıda küçültüp JPEG'e çevirir: depolama sınırına takılmasın.
+  function shrinkImage(file, done, maxSize) {
+    maxSize = maxSize || 1600;
+    var reader = new FileReader();
+    reader.onerror = function () { done(null, "Dosya okunamadı."); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { done(null, "Bu dosya bir resim gibi görünmüyor."); };
+      img.onload = function () {
+        var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#14100e";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        done(canvas.toDataURL("image/jpeg", 0.82), null);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  $("room-file").addEventListener("change", function (event) {
+    var file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      toast("Lütfen bir resim dosyası seç (JPG, PNG, WEBP).");
+      return;
+    }
+    shrinkImage(file, function (dataUrl, error) {
+      if (error || !dataUrl) {
+        toast(error || "Resim eklenemedi.");
+        return;
+      }
+      state.roomImage = dataUrl;
+      state.roomName = file.name;
+      save();
+      renderRoom();
+      toast("Oda resmi eklendi.");
+    });
+  });
+
+  $("room-remove").addEventListener("click", function () {
+    if (!state.roomImage) return;
+    if (!confirm("Oda resmi kaldırılsın mı?")) return;
+    state.roomImage = null;
+    state.roomName = "";
+    save();
+    renderRoom();
+    toast("Oda resmi kaldırıldı.");
+  });
+
+  /* ---------- kitaplıklar ---------- */
+  function findLib(id) {
+    for (var i = 0; i < state.libraries.length; i++) {
+      if (state.libraries[i].id === id) return state.libraries[i];
+    }
+    return null;
+  }
+
+  function renderLibraries() {
+    var grid = $("grid");
+    grid.textContent = "";
+    $("lib-count").textContent = state.libraries.length
+      ? state.libraries.length + " kitaplık · " + state.libraries.reduce(function (n, l) { return n + l.books.length; }, 0) + " kitap"
+      : "";
+
+    if (!state.libraries.length) {
+      var empty = document.createElement("p");
+      empty.className = "empty-lib";
+      empty.textContent = "Henüz kitaplık yok. Yukarıdan bir ad yazıp “Kitaplık ekle”ye bas.";
+      grid.appendChild(empty);
+      return;
+    }
+
+    state.libraries.forEach(function (lib) {
+      grid.appendChild(buildLibrary(lib));
+    });
+  }
+
+  function buildLibrary(lib) {
+    var card = document.createElement("div");
+    card.className = "lib";
+
+    var head = document.createElement("div");
+    head.className = "lib-head";
+
+    var title = document.createElement("div");
+    title.className = "lib-title";
+    title.textContent = lib.name;
+    head.appendChild(title);
+
+    var count = document.createElement("span");
+    count.className = "count";
+    count.textContent = lib.books.length + " kitap";
+    head.appendChild(count);
+
+    // Kitaplık özeti: durum dağılımı ve ortalama puan.
+    var read = lib.books.filter(function (b) { return b.status === "okudum"; }).length;
+    var reading = lib.books.filter(function (b) { return b.status === "okuyorum"; }).length;
+    var rated = lib.books.filter(function (b) { return b.rating > 0; });
+    var average = rated.length
+      ? (rated.reduce(function (sum, b) { return sum + b.rating; }, 0) / rated.length).toFixed(1)
+      : null;
+    var parts = [];
+    if (reading) parts.push(reading + " okunuyor");
+    if (read) parts.push(read + " okundu");
+    if (average) parts.push("ort. " + average + " ★");
+    if (parts.length) {
+      var stats = document.createElement("div");
+      stats.className = "lib-stats";
+      stats.textContent = parts.join(" · ");
+      head.appendChild(stats);
+    }
+
+    var renameBtn = document.createElement("button");
+    renameBtn.type = "button";
+    renameBtn.className = "ghost small";
+    renameBtn.textContent = "✎";
+    renameBtn.title = "Kitaplığı yeniden adlandır";
+    renameBtn.setAttribute("aria-label", lib.name + " kitaplığını yeniden adlandır");
+    renameBtn.addEventListener("click", function () {
+      var next = prompt("Kitaplık adı:", lib.name);
+      if (next === null) return;
+      next = next.trim();
+      if (!next) { toast("Ad boş olamaz."); return; }
+      lib.name = next.slice(0, 60);
+      save();
+      renderLibraries();
+      toast("Kitaplık adı güncellendi.");
+    });
+    head.appendChild(renameBtn);
+
+    var delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "ghost small danger";
+    delBtn.textContent = "🗑";
+    delBtn.title = "Kitaplığı sil";
+    delBtn.setAttribute("aria-label", lib.name + " kitaplığını sil");
+    delBtn.addEventListener("click", function () {
+      var message = lib.books.length
+        ? "“" + lib.name + "” kitaplığı ve içindeki " + lib.books.length + " kitap silinsin mi?"
+        : "“" + lib.name + "” kitaplığı silinsin mi?";
+      if (!confirm(message)) return;
+      state.libraries = state.libraries.filter(function (l) { return l.id !== lib.id; });
+      save();
+      renderLibraries();
+      toast("Kitaplık silindi.");
+    });
+    head.appendChild(delBtn);
+
+    card.appendChild(head);
+
+    var list = document.createElement("ul");
+    list.className = "books";
+    if (!lib.books.length) {
+      var emptyLi = document.createElement("li");
+      emptyLi.className = "empty-lib";
+      emptyLi.style.background = "transparent";
+      emptyLi.style.border = "0";
+      emptyLi.style.padding = "2px 0";
+      emptyLi.textContent = "Bu kitaplıkta kitap yok.";
+      list.appendChild(emptyLi);
+    }
+    lib.books.forEach(function (book) {
+      list.appendChild(buildBook(lib, book));
+    });
+    card.appendChild(list);
+
+    card.appendChild(buildAddBookForm(lib));
+    return card;
+  }
+
+  var STATUS_LABELS = { "": "Durum yok", okuyorum: "Okuyorum", okudum: "Okudum", biraktim: "Bıraktım" };
+  var STATUS_ORDER = ["", "okuyorum", "okudum", "biraktim"];
+
+  function coverNode(book) {
+    if (book.cover) {
+      var img = document.createElement("img");
+      img.className = "cover";
+      img.src = book.cover;
+      img.alt = book.title + " kapağı";
+      return img;
+    }
+    var ph = document.createElement("div");
+    ph.className = "cover ph";
+    ph.textContent = (book.title || "?").trim().charAt(0).toUpperCase();
+    ph.setAttribute("aria-hidden", "true");
+    return ph;
+  }
+
+  function starsNode(lib, book) {
+    var wrap = document.createElement("span");
+    wrap.className = "stars";
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", book.title + " puanı");
+    for (var i = 1; i <= 5; i++) {
+      (function (value) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "★";
+        b.className = value <= book.rating ? "on" : "";
+        b.title = value + " yıldız";
+        b.setAttribute("aria-label", value + " yıldız ver");
+        b.addEventListener("click", function () {
+          book.rating = book.rating === value ? 0 : value;
+          save();
+          renderLibraries();
+        });
+        wrap.appendChild(b);
+      })(i);
+    }
+    return wrap;
+  }
+
+  function buildBook(lib, book) {
+    var li = document.createElement("li");
+
+    li.appendChild(coverNode(book));
+
+    var body = document.createElement("div");
+    body.className = "book-body";
+
+    var title = document.createElement("div");
+    title.className = "book-title";
+    title.textContent = book.title;
+    body.appendChild(title);
+
+    if (book.author) {
+      var meta = document.createElement("div");
+      meta.className = "book-meta";
+      meta.textContent = book.author;
+      body.appendChild(meta);
+    }
+    if (book.note) {
+      var note = document.createElement("div");
+      note.className = "book-note";
+      note.textContent = book.note;
+      body.appendChild(note);
+    }
+
+    var chips = document.createElement("div");
+    chips.className = "chips";
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "status-chip";
+    if (book.status) chip.setAttribute("data-status", book.status);
+    chip.textContent = STATUS_LABELS[book.status] || "Durum yok";
+    chip.title = "Okuma durumunu değiştir";
+    chip.addEventListener("click", function () {
+      var next = STATUS_ORDER[(STATUS_ORDER.indexOf(book.status) + 1) % STATUS_ORDER.length];
+      book.status = next;
+      save();
+      renderLibraries();
+    });
+    chips.appendChild(chip);
+    chips.appendChild(starsNode(lib, book));
+    body.appendChild(chips);
+    li.appendChild(body);
+
+    var tools = document.createElement("div");
+    tools.className = "book-tools";
+
+    var coverBtn = document.createElement("button");
+    coverBtn.type = "button";
+    coverBtn.className = "ghost small";
+    coverBtn.textContent = "🖼";
+    coverBtn.title = book.cover ? "Kapağı değiştir" : "Kitap kapağı yükle";
+    coverBtn.setAttribute("aria-label", book.title + " için kitap kapağı yükle");
+    coverBtn.addEventListener("click", function () {
+      var picker = document.createElement("input");
+      picker.type = "file";
+      picker.accept = "image/*";
+      picker.addEventListener("change", function () {
+        var file = picker.files && picker.files[0];
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { toast("Lütfen bir resim dosyası seç."); return; }
+        shrinkImage(file, function (dataUrl, error) {
+          if (error || !dataUrl) { toast(error || "Kapak eklenemedi."); return; }
+          book.cover = dataUrl;
+          save();
+          renderLibraries();
+          toast("Kapak eklendi.");
+        }, 420);
+      });
+      picker.click();
+    });
+    tools.appendChild(coverBtn);
+    li.appendChild(tools);
+
+    var editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "ghost small";
+    editBtn.textContent = "✎";
+    editBtn.title = "Kitabı düzenle";
+    editBtn.setAttribute("aria-label", book.title + " kitabını düzenle");
+    editBtn.addEventListener("click", function () {
+      var nextTitle = prompt("Kitap adı:", book.title);
+      if (nextTitle === null) return;
+      nextTitle = nextTitle.trim();
+      if (!nextTitle) { toast("Kitap adı boş olamaz."); return; }
+      var nextAuthor = prompt("Yazar (boş bırakabilirsin):", book.author);
+      if (nextAuthor === null) return;
+      var nextNote = prompt("Not (boş bırakabilirsin):", book.note);
+      if (nextNote === null) return;
+      book.title = nextTitle.slice(0, 120);
+      book.author = nextAuthor.trim().slice(0, 80);
+      book.note = nextNote.trim().slice(0, 200);
+      save();
+      renderLibraries();
+      toast("Kitap güncellendi.");
+    });
+    li.appendChild(editBtn);
+
+    var removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "ghost small danger";
+    removeBtn.textContent = "✕";
+    removeBtn.title = "Kitabı kaldır";
+    removeBtn.setAttribute("aria-label", book.title + " kitabını kaldır");
+    removeBtn.addEventListener("click", function () {
+      if (!confirm("“" + book.title + "” listeden kaldırılsın mı?")) return;
+      lib.books = lib.books.filter(function (b) { return b.id !== book.id; });
+      save();
+      renderLibraries();
+      toast("Kitap kaldırıldı.");
+    });
+    li.appendChild(removeBtn);
+
+    return li;
+  }
+
+  function buildAddBookForm(lib) {
+    var form = document.createElement("form");
+    form.className = "add-book";
+    form.setAttribute("novalidate", "novalidate");
+
+    var titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.placeholder = "Kitap adı";
+    titleInput.maxLength = 120;
+    titleInput.setAttribute("aria-label", lib.name + " kitaplığına eklenecek kitabın adı");
+    form.appendChild(titleInput);
+
+    var row = document.createElement("div");
+    row.className = "row";
+
+    var authorInput = document.createElement("input");
+    authorInput.type = "text";
+    authorInput.placeholder = "Yazar (isteğe bağlı)";
+    authorInput.maxLength = 80;
+    authorInput.setAttribute("aria-label", "Yazar");
+    row.appendChild(authorInput);
+
+    var addBtn = document.createElement("button");
+    addBtn.type = "submit";
+    addBtn.className = "primary small";
+    addBtn.textContent = "Ekle";
+    row.appendChild(addBtn);
+
+    form.appendChild(row);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var title = titleInput.value.trim();
+      if (!title) {
+        toast("Kitap adı gerekli.");
+        titleInput.focus();
+        return;
+      }
+      lib.books.push({
+        id: uid(),
+        title: title.slice(0, 120),
+        author: authorInput.value.trim().slice(0, 80),
+        note: "",
+        status: "",
+        rating: 0,
+        cover: null
+      });
+      save();
+      renderLibraries();
+      toast("“" + title + "” eklendi.");
+      // Yeni formdaki kitap adı alanına odaklan: arka arkaya eklemek kolay olsun.
+      var cards = document.querySelectorAll(".lib");
+      for (var i = 0; i < cards.length; i++) {
+        var heading = cards[i].querySelector(".lib-title");
+        if (heading && heading.textContent === lib.name) {
+          var input = cards[i].querySelector(".add-book input");
+          if (input) input.focus();
+          break;
+        }
+      }
+    });
+
+    return form;
+  }
+
+  /* ---------- yeni kitaplık ---------- */
+  function addLibrary() {
+    var input = $("new-lib");
+    var name = input.value.trim();
+    if (!name) {
+      toast("Kitaplığa bir ad ver.");
+      input.focus();
+      return;
+    }
+    state.libraries.push({ id: uid(), name: name.slice(0, 60), books: [] });
+    input.value = "";
+    save();
+    renderLibraries();
+    toast("“" + name + "” kitaplığı eklendi.");
+  }
+
+  $("new-lib-btn").addEventListener("click", addLibrary);
+  $("new-lib").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addLibrary();
+    }
+  });
+
+  /* ---------- başlat ---------- */
+  load();
+  renderRoom();
+  renderLibraries();
+})();
+</script>
+</body>
+</html>
