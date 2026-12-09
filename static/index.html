@@ -80,6 +80,7 @@
     place-items: center;
   }
   .room img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .room img[hidden] { display: none; }
   .room .empty {
     text-align: center; padding: 26px; color: var(--ink-soft);
   }
@@ -208,8 +209,8 @@
   .add-book input:focus, .newlib input:focus, .new-race input:focus {
     border-color: var(--accent); box-shadow: 0 0 0 3px rgba(207, 111, 155, .14);
   }
-  input:focus, textarea:focus, button:focus-visible, .file-btn:focus-within {
-    outline: 2px solid transparent; outline-offset: 2px;
+  input:focus-visible, textarea:focus-visible, button:focus-visible, .file-btn:focus-within {
+    outline: 2px solid var(--accent); outline-offset: 2px;
   }
   .row { display: flex; gap: 7px; }
   .row > * { min-width: 0; }
@@ -236,7 +237,7 @@
     box-shadow: 0 1px 2px rgba(126, 62, 92, .16), 0 6px 16px rgba(207, 111, 155, .22);
   }
   button.primary:hover { background: linear-gradient(180deg, #dd88b0 0%, #d4739f 100%); border-color: transparent; }
-  button.ghost { background: transparent; border-color: var(--line); color: var(--ink-soft); }
+  button.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
   button.ghost:hover { color: var(--ink); border-color: var(--accent); background: #fff; }
   button.small { padding: 6px 11px; font-size: 13px; border-radius: 9px; }
   button.danger { color: var(--danger); }
@@ -266,7 +267,7 @@
   .badge {
     position: relative; overflow: hidden;
     background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius);
-    padding: 16px 14px; text-align: center; opacity: .5; filter: saturate(.35) grayscale(.85);
+    padding: 16px 14px; text-align: center; opacity: .72; filter: saturate(.55) grayscale(.55);
     transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease, filter .16s ease;
   }
   .badge.earned {
@@ -286,7 +287,7 @@
     font-size: 11px; color: var(--accent-soft); margin-top: 9px; font-weight: 600;
     background: var(--accent-wash); border-radius: 999px; display: inline-block; padding: 2px 9px;
   }
-  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(134px, 1fr)); gap: 11px; margin-bottom: 22px; }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 22px; }
   .stat {
     background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
     padding: 13px 15px; box-shadow: var(--shadow-sm);
@@ -445,7 +446,7 @@
       <button type="button" class="primary" id="new-race-btn">Yarışma aç</button>
     </div>
     <div class="newlib" style="margin-bottom:16px">
-      <input type="text" id="join-code" placeholder="Davet kodu (ör. K7M2QP4A)" maxlength="8" style="max-width:180px;text-transform:uppercase" aria-label="Davet kodu">
+      <input type="text" id="join-code" placeholder="Davet kodu" maxlength="8" style="max-width:180px;text-transform:uppercase" aria-label="Davet kodu">
       <input type="text" id="join-name" placeholder="Adın" maxlength="40" style="max-width:130px" aria-label="Adın">
       <button type="button" class="ghost" id="join-race-btn">Koda katıl</button>
       <span class="hint" id="join-hint"></span>
@@ -492,7 +493,9 @@
     el.textContent = text;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function () {
+      el.classList.remove("show");
+    }, 2400);
   }
 
   function uid() {
@@ -1569,12 +1572,18 @@
 
   /* ---------- sekmeler ---------- */
   function showPane(which) {
-    ["libs", "badges", "races"].forEach(function (name) {
+    var panes = ["libs", "badges", "races"];
+    panes.forEach(function (name) {
       $("pane-" + name).hidden = name !== which;
       $("tab-" + name).setAttribute("aria-selected", name === which ? "true" : "false");
     });
-    if (which === "badges") renderBadges();
-    if (which === "races") renderRaces();
+    // Önce sekme görünür olsun, çizim bir sonraki karede yapılsın:
+    // ağır içerik yüzünden geçiş "donmuş" gibi görünmesin.
+    if (which === "badges") {
+      window.requestAnimationFrame(function () { renderBadges(); });
+    } else if (which === "races") {
+      window.requestAnimationFrame(function () { renderRaces(); });
+    }
   }
 
 
