@@ -1,5 +1,5 @@
 /* Odam servis çalışanı: kabuk dosyaları önbellekte, API her zaman ağdan. */
-const CACHE = "odam-v1";
+const CACHE = "odam-v2";
 const SHELL = [
   "/",
   "/manifest.json",
@@ -29,6 +29,20 @@ self.addEventListener("fetch", (event) => {
 
   // Yarışma verisi asla önbellekten gelmez: bayat puan gösterme.
   if (url.pathname.startsWith("/api/")) return;
+
+  // Sayfa kabuğu da ağdan taze alınsın (yeni sürüm hemen görünsün).
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request, { cache: "no-store" })
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put("/", copy));
+          return response;
+        })
+        .catch(() => caches.match("/"))
+    );
+    return;
+  }
 
   // Sayfa: önce ağ, olmazsa önbellek (çevrimdışı açılabilsin).
   if (request.mode === "navigate") {
