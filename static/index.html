@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#f7dbe6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Odam">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
 <style>
   :root {
     --bg: #fdf3f6;
@@ -174,6 +178,58 @@
     max-width: calc(100vw - 40px); text-align: center;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* ---- üst sekmeler ---- */
+  .tabs { display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; }
+  .tab {
+    background: #fff; border: 1px solid var(--line); color: var(--ink-soft);
+    border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] {
+    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+  }
+  .pane[hidden] { display: none; }
+
+  /* ---- rozetler ---- */
+  .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+  .badge {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px; text-align: center; opacity: .55; filter: grayscale(1);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .badge.earned {
+    opacity: 1; filter: none; border-color: var(--accent);
+    box-shadow: 0 8px 22px rgba(190,90,135,.16);
+  }
+  .badge .icon { font-size: 30px; line-height: 1; }
+  .badge .bname { font-weight: 600; font-size: 14.5px; margin: 8px 0 3px; }
+  .badge .bdesc { font-size: 12.5px; color: var(--ink-dim); }
+  .badge .bprog { font-size: 12px; color: var(--accent-soft); margin-top: 6px; }
+  .stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 16px; min-width: 116px;
+  }
+  .stat b { display: block; font: 600 22px/1.15 Georgia, serif; color: var(--accent-soft); }
+  .stat span { font-size: 12.5px; color: var(--ink-dim); }
+
+  /* ---- yarışmalar ---- */
+  .race-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .race-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .race-title { font: 600 17px/1.25 Georgia, serif; color: var(--accent-soft); }
+  .race-meta { font-size: 12.5px; color: var(--ink-dim); }
+  .board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .board li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .board .rank { width: 20px; color: var(--ink-dim); font-size: 12.5px; }
+  .board .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board .val { font-weight: 600; color: var(--accent-soft); }
+  .board .me .who { font-weight: 600; color: var(--ink); }
+  .bar { height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  .race-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
   /* ---- kapak görüntüleyici ---- */
   .cover { cursor: pointer; }
   .viewer {
@@ -217,6 +273,7 @@
   <header class="top">
     <h1>Oda<span>m</span></h1>
     <p class="hint" id="saved-hint">Her değişiklik bu cihazda saklanır.</p>
+    <button type="button" class="primary small" id="install-app" style="display:none">⬇ Yükle</button>
   </header>
 
   <div class="room" id="room">
@@ -234,7 +291,36 @@
     <button type="button" class="ghost small" id="room-remove" hidden>Resmi kaldır</button>
   </div>
 
-  <section class="libs">
+  <nav class="tabs" role="tablist" aria-label="Bölümler">
+    <button class="tab" role="tab" id="tab-libs" aria-controls="pane-libs" aria-selected="true">📚 Kitaplıklar</button>
+    <button class="tab" role="tab" id="tab-badges" aria-controls="pane-badges" aria-selected="false">🏅 Rozetler</button>
+    <button class="tab" role="tab" id="tab-races" aria-controls="pane-races" aria-selected="false">🏁 Yarışmalar</button>
+  </nav>
+
+  <section class="pane" id="pane-badges" role="tabpanel" aria-labelledby="tab-badges" hidden>
+    <div class="stat-row" id="stats"></div>
+    <div class="libs-head"><h2>Rozetler</h2><span class="hint" id="badge-summary"></span></div>
+    <div class="badge-grid" id="badges"></div>
+  </section>
+
+  <section class="pane" id="pane-races" role="tabpanel" aria-labelledby="tab-races" hidden>
+    <div class="libs-head"><h2>Yarışmalar</h2><span class="hint">Aile ve arkadaşlarınla aynı hedefe yarış.</span></div>
+    <div class="newlib" style="margin-bottom:8px">
+      <input type="text" id="new-race" placeholder="Yarışma adı (ör. Kış Okuma Yarışı)" maxlength="60">
+      <input type="text" id="race-name" placeholder="Adın" maxlength="40" style="max-width:130px" aria-label="Adın">
+      <input type="number" id="race-target" min="1" max="100" value="10" style="max-width:100px" aria-label="Hedef kitap sayısı">
+      <button type="button" class="primary" id="new-race-btn">Yarışma aç</button>
+    </div>
+    <div class="newlib" style="margin-bottom:16px">
+      <input type="text" id="join-code" placeholder="Davet kodu (ör. K7M2QP4A)" maxlength="8" style="max-width:180px;text-transform:uppercase" aria-label="Davet kodu">
+      <input type="text" id="join-name" placeholder="Adın" maxlength="40" style="max-width:130px" aria-label="Adın">
+      <button type="button" class="ghost" id="join-race-btn">Koda katıl</button>
+      <span class="hint" id="join-hint"></span>
+    </div>
+    <div class="grid" id="races"></div>
+  </section>
+
+  <section class="pane libs" id="pane-libs" role="tabpanel" aria-labelledby="tab-libs">
     <div class="libs-head">
       <h2>Kitaplıklar</h2>
       <span class="hint" id="lib-count"></span>
@@ -256,7 +342,7 @@
   "use strict";
 
   var KEY = "odam.v1";
-  var state = { roomImage: null, roomName: "", libraries: [] };
+  var state = { roomImage: null, roomName: "", libraries: [], races: [], lastMonthKey: "" };
 
   var $ = function (id) { return document.getElementById(id); };
   var toastTimer = null;
@@ -281,6 +367,22 @@
       if (!parsed || typeof parsed !== "object") return;
       state.roomImage = typeof parsed.roomImage === "string" ? parsed.roomImage : null;
       state.roomName = typeof parsed.roomName === "string" ? parsed.roomName : "";
+      state.races = Array.isArray(parsed.races) ? parsed.races.map(function (r) {
+        return {
+          id: String(r.id || uid()),
+          name: String(r.name || "Yarışma"),
+          target: Math.max(1, parseInt(r.target, 10) || 10),
+          members: Array.isArray(r.members) ? r.members.map(function (m) {
+            return {
+              id: String(m.id || uid()),
+              name: String(m.name || "Üye"),
+              books: Math.max(0, parseInt(m.books, 10) || 0),
+              me: !!m.me
+            };
+          }) : []
+        };
+      }) : [];
+      state.lastMonthKey = typeof parsed.lastMonthKey === "string" ? parsed.lastMonthKey : "";
       state.libraries = Array.isArray(parsed.libraries) ? parsed.libraries.map(function (lib) {
         return {
           id: String(lib.id || uid()),
@@ -684,6 +786,7 @@
         b.setAttribute("aria-label", value + " yıldız ver");
         b.addEventListener("click", function () {
           book.rating = book.rating === value ? 0 : value;
+          book.updatedAt = Date.now();
           save();
           renderLibraries();
         });
@@ -730,6 +833,7 @@
     chip.addEventListener("click", function () {
       var next = STATUS_ORDER[(STATUS_ORDER.indexOf(book.status) + 1) % STATUS_ORDER.length];
       book.status = next;
+      book.updatedAt = Date.now();
       save();
       renderLibraries();
     });
@@ -882,10 +986,494 @@
     }
   });
 
+  /* ---------- istatistikler ---------- */
+  function allBooks() {
+    var out = [];
+    state.libraries.forEach(function (lib) {
+      lib.books.forEach(function (book) { out.push({ lib: lib, book: book }); });
+    });
+    return out;
+  }
+
+  function monthKey(date) {
+    return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+  }
+
+  // Bu ay okunan kitap sayısı: "Okudum" işaretlenip bu ay güncellenen kitaplar.
+  function monthlyFinished() {
+    var now = monthKey(new Date());
+    return allBooks().filter(function (row) {
+      return row.book.status === "okudum" && monthKey(new Date(row.book.updatedAt || 0)) === now;
+    }).length;
+  }
+
+  function librariesWithBooks() {
+    return state.libraries.filter(function (l) {
+      return l.books.some(function (b) { return b.status === "okudum"; });
+    }).length;
+  }
+
+  function statistics() {
+    var rows = allBooks();
+    var finished = rows.filter(function (r) { return r.book.status === "okudum"; });
+    var rated = rows.filter(function (r) { return r.book.rating > 0; });
+    return {
+      total: rows.length,
+      finished: finished.length,
+      reading: rows.filter(function (r) { return r.book.status === "okuyorum"; }).length,
+      abandoned: rows.filter(function (r) { return r.book.status === "biraktim"; }).length,
+      covers: rows.filter(function (r) { return !!r.book.cover; }).length,
+      libraries: state.libraries.length,
+      librariesWithBooks: librariesWithBooks(),
+      monthly: monthlyFinished(),
+      fiveStars: rated.filter(function (r) { return r.book.rating === 5; }).length,
+      avg: rated.length
+        ? (rated.reduce(function (s, r) { return s + r.book.rating; }, 0) / rated.length).toFixed(1)
+        : null
+    };
+  }
+
+  /* ---------- rozetler ---------- */
+  // Her rozetin bir hedefi ve sayacı var; sayaç hedefe ulaşınca kazanılır.
+  var BADGES = [
+    { id: "ilk", icon: "🌱", name: "İlk Kitap", desc: "Bir kitabı bitir", goal: 1, get: function (s) { return s.finished; } },
+    { id: "ay10", icon: "🏅", name: "Ayda 10 Kitap", desc: "Bu ay 10 kitap bitir", goal: 10, get: function (s) { return s.monthly; } },
+    { id: "ay5", icon: "🎯", name: "Ayda 5 Kitap", desc: "Bu ay 5 kitap bitir", goal: 5, get: function (s) { return s.monthly; } },
+    { id: "elmas", icon: "💎", name: "Elmas Okur", desc: "Toplam 50 kitap bitir", goal: 50, get: function (s) { return s.finished; } },
+    { id: "kutuphane", icon: "🏛️", name: "Kütüphaneci", desc: "5 kitaplık oluştur", goal: 5, get: function (s) { return s.libraries; } },
+    { id: "daginik", icon: "🗂️", name: "Dağınık Okur", desc: "3 kitaplıkta kitap bitir", goal: 3, get: function (s) { return s.librariesWithBooks; } },
+    { id: "kapak", icon: "🖼️", name: "Kapak Koleksiyoncusu", desc: "10 kitaba kapak ekle", goal: 10, get: function (s) { return s.covers; } },
+    { id: "yildiz", icon: "⭐", name: "Beş Yıldız", desc: "Bir kitaba 5 yıldız ver", goal: 1, get: function (s) { return s.fiveStars; } },
+    { id: "okur", icon: "📖", name: "Düzenli Okur", desc: "Aynı anda 3 kitap oku", goal: 3, get: function (s) { return s.reading; } },
+    { id: "sabir", icon: "🧘", name: "Sabırlı Okur", desc: "1 kitabı bırak (yine de denedin)", goal: 1, get: function (s) { return s.abandoned; } }
+  ];
+
+  function earnedBadges(s) {
+    return BADGES.filter(function (b) { return b.get(s) >= b.goal; });
+  }
+
+  function renderBadges() {
+    var s = statistics();
+    var stats = $("stats");
+    stats.textContent = "";
+    [
+      [s.monthly, "bu ay okunan"],
+      [s.finished, "toplam okunan"],
+      [s.reading, "okunuyor"],
+      [s.total, "kütüphanede"],
+      [s.avg ? s.avg + " ★" : "—", "ortalama puan"]
+    ].forEach(function (pair) {
+      var box = document.createElement("div");
+      box.className = "stat";
+      var b = document.createElement("b");
+      b.textContent = pair[0];
+      var sp = document.createElement("span");
+      sp.textContent = pair[1];
+      box.appendChild(b);
+      box.appendChild(sp);
+      stats.appendChild(box);
+    });
+
+    var grid = $("badges");
+    grid.textContent = "";
+    var earned = earnedBadges(s);
+    $("badge-summary").textContent = earned.length + " / " + BADGES.length + " rozet kazanıldı";
+
+    BADGES.forEach(function (badge) {
+      var have = badge.get(s);
+      var card = document.createElement("div");
+      card.className = "badge" + (have >= badge.goal ? " earned" : "");
+      var icon = document.createElement("div");
+      icon.className = "icon";
+      icon.textContent = badge.icon;
+      var name = document.createElement("div");
+      name.className = "bname";
+      name.textContent = badge.name;
+      var desc = document.createElement("div");
+      desc.className = "bdesc";
+      desc.textContent = badge.desc;
+      var prog = document.createElement("div");
+      prog.className = "bprog";
+      prog.textContent = Math.min(have, badge.goal) + " / " + badge.goal;
+      card.appendChild(icon);
+      card.appendChild(name);
+      card.appendChild(desc);
+      card.appendChild(prog);
+      grid.appendChild(card);
+    });
+
+    awardBadgeNotifications(s);
+  }
+
+  // Yeni kazanılan rozeti bir kez duyur (localStorage'da işaretlenir).
+  function awardBadgeNotifications(s) {
+    var seen = [];
+    try { seen = JSON.parse(localStorage.getItem("odam.badges") || "[]"); } catch (e) { seen = []; }
+    var won = earnedBadges(s).filter(function (b) { return seen.indexOf(b.id) === -1; });
+    if (!won.length) return;
+    won.forEach(function (b) { seen.push(b.id); });
+    try { localStorage.setItem("odam.badges", JSON.stringify(seen)); } catch (e) { /* sessiz */ }
+    toast("Yeni rozet: " + won[0].icon + " " + won[0].name + (won.length > 1 ? " (+" + (won.length - 1) + ")" : ""));
+  }
+
+  /* ---------- yarışmalar (sunucu tabanlı) ---------- */
+  // Sunucu adresi: sayfa nereden açıldıysa orası (file:// ise canlı adres).
+  var API = (location.protocol === "http:" || location.protocol === "https:")
+    ? ""
+    : "https://odam.onrender.com";
+
+  function apiStored() {
+    try { return JSON.parse(localStorage.getItem("odam.api") || "{}"); } catch (e) { return {}; }
+  }
+  function apiStore(next) {
+    try { localStorage.setItem("odam.api", JSON.stringify(next)); } catch (e) { /* sessiz */ }
+  }
+
+  function apiFetch(path, options) {
+    return fetch(API + path, Object.assign({
+      headers: { "Content-Type": "application/json" }
+    }, options || {})).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok) throw new Error(body.detail || ("Sunucu hatası " + res.status));
+        return body;
+      });
+    });
+  }
+
+  function monthLabelFrom(month) {
+    if (!month) return monthLabel();
+    var parts = String(month).split("-");
+    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
+    return d.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+  }
+
+  function renderRaces() {
+    var box = $("races");
+    var local = apiStored();
+    var codes = Object.keys(local);
+    box.textContent = "";
+    if (!codes.length) {
+      var empty = document.createElement("p");
+      empty.className = "empty-lib";
+      empty.textContent = "Henüz yarışma yok. Yukarıdan bir ad ve hedef yazıp “Yarışma aç”a bas ya da bir davet koduyla katıl.";
+      box.appendChild(empty);
+      return;
+    }
+    codes.forEach(function (code) {
+      var card = document.createElement("div");
+      card.className = "race-card";
+      card.textContent = "Yükleniyor…";
+      box.appendChild(card);
+      apiFetch("/api/races/" + code).then(function (race) {
+        box.replaceChild(buildRace(race, local[code]), card);
+      }).catch(function (err) {
+        card.textContent = "";
+        var msg = document.createElement("p");
+        msg.className = "empty-lib";
+        msg.textContent = "“" + code + "” yüklenemedi: " + err.message;
+        card.appendChild(msg);
+        var forget = document.createElement("button");
+        forget.type = "button";
+        forget.className = "ghost small";
+        forget.textContent = "Listeden çıkar";
+        forget.addEventListener("click", function () {
+          var next = apiStored();
+          delete next[code];
+          apiStore(next);
+          renderRaces();
+        });
+        card.appendChild(forget);
+      });
+    });
+  }
+
+  function buildRace(race, mine) {
+    var card = document.createElement("div");
+    card.className = "race-card";
+
+    var me = race.members.filter(function (m) { return mine && m.id === mine.memberId; })[0] || null;
+
+    var head = document.createElement("div");
+    head.className = "race-head";
+    var title = document.createElement("div");
+    title.className = "race-title";
+    title.textContent = race.name;
+    var meta = document.createElement("div");
+    meta.className = "race-meta";
+    meta.textContent = monthLabelFrom(race.month) + " · hedef " + race.target + " kitap" +
+      (me ? " · senin: " + me.books + "/" + race.target : "");
+    head.appendChild(title);
+    head.appendChild(meta);
+    card.appendChild(head);
+
+    if (me) {
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      var fill = document.createElement("i");
+      fill.style.width = Math.min(100, Math.round((me.books / race.target) * 100)) + "%";
+      bar.appendChild(fill);
+      card.appendChild(bar);
+    }
+
+    var board = document.createElement("ul");
+    board.className = "board";
+    race.members.forEach(function (member, index) {
+      var li = document.createElement("li");
+      if (me && member.id === me.id) li.className = "me";
+      var rank = document.createElement("span");
+      rank.className = "rank";
+      rank.textContent = (index + 1) + ".";
+      var who = document.createElement("span");
+      who.className = "who";
+      who.textContent = member.name + (me && member.id === me.id ? " (sen)" : "");
+      var val = document.createElement("span");
+      val.className = "val";
+      val.textContent = member.books + " kitap";
+      li.appendChild(rank);
+      li.appendChild(who);
+      li.appendChild(val);
+      board.appendChild(li);
+    });
+    card.appendChild(board);
+
+    var actions = document.createElement("div");
+    actions.className = "race-actions";
+
+    if (me) {
+      var step = function (delta) {
+        return function () {
+          var next = Math.max(0, me.books + delta);
+          apiFetch("/api/races/" + race.code + "/books", {
+            method: "POST",
+            body: JSON.stringify({ token: mine.token, books: next })
+          }).then(function () {
+            me.books = next;
+            renderRaces();
+          }).catch(function (err) { toast(err.message); });
+        };
+      };
+      var minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "ghost small";
+      minus.textContent = "− 1 kitap";
+      minus.addEventListener("click", step(-1));
+      actions.appendChild(minus);
+
+      var plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "primary small";
+      plus.textContent = "＋ 1 kitap";
+      plus.addEventListener("click", step(1));
+      actions.appendChild(plus);
+
+      var syncBtn = document.createElement("button");
+      syncBtn.type = "button";
+      syncBtn.className = "ghost small";
+      syncBtn.textContent = "↺ Bu ay " + monthlyFinished() + " kitabı yaz";
+      syncBtn.addEventListener("click", function () {
+        var next = monthlyFinished();
+        apiFetch("/api/races/" + race.code + "/books", {
+          method: "POST",
+          body: JSON.stringify({ token: mine.token, books: next })
+        }).then(function () {
+          me.books = next;
+          renderRaces();
+          toast("Sayacın " + next + " kitaba ayarlandı.");
+        }).catch(function (err) { toast(err.message); });
+      });
+      actions.appendChild(syncBtn);
+    }
+
+    var codeBtn = document.createElement("button");
+    codeBtn.type = "button";
+    codeBtn.className = "ghost small";
+    codeBtn.textContent = "🔑 " + race.code;
+    codeBtn.title = "Davet kodunu kopyala";
+    codeBtn.addEventListener("click", function () {
+      var text = "🏁 " + race.name + " — " + monthLabelFrom(race.month) + ": bu ay " +
+        race.target + " kitap okuma yarışı! Odam'da \"Koda katıl\" bölümüne şu kodu yaz: " +
+        race.code + ". Ben " + (me ? me.books : 0) + " kitaptayım.";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("Davet metni kopyalandı."); },
+          function () { prompt("Kopyala:", text); });
+      } else {
+        prompt("Kopyala:", text);
+      }
+    });
+    actions.appendChild(codeBtn);
+
+    var openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "ghost small";
+    openBtn.textContent = "👥 Davet linki";
+    openBtn.title = "Katılım bağlantısını kopyala";
+    openBtn.addEventListener("click", function () {
+      var link = location.origin + location.pathname + "?katil=" + race.code;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(function () { toast("Davet linki kopyalandı."); },
+          function () { prompt("Kopyala:", link); });
+      } else {
+        prompt("Kopyala:", link);
+      }
+    });
+    actions.appendChild(openBtn);
+
+    var leaveBtn = document.createElement("button");
+    leaveBtn.type = "button";
+    leaveBtn.className = "ghost small danger";
+    leaveBtn.textContent = "Çıkar";
+    leaveBtn.title = "Bu yarışmayı bu cihazdan kaldır";
+    leaveBtn.addEventListener("click", function () {
+      if (!confirm("“" + race.name + "” bu cihazdaki listenden kaldırılsın mı? (Tablodaki puanın silinmez.)")) return;
+      var next = apiStored();
+      delete next[race.code];
+      apiStore(next);
+      renderRaces();
+      toast("Yarışma listeden çıkarıldı.");
+    });
+    actions.appendChild(leaveBtn);
+
+    card.appendChild(actions);
+    return card;
+  }
+
+  function startRace() {
+    var nameInput = $("new-race");
+    var ownerInput = $("race-name");
+    var targetInput = $("race-target");
+    var name = nameInput.value.trim();
+    if (!name) { toast("Yarışmaya bir ad ver."); nameInput.focus(); return; }
+    var owner = (ownerInput.value.trim() || "Sen").slice(0, 40);
+    var target = Math.max(1, Math.min(100, parseInt(targetInput.value, 10) || 10));
+    apiFetch("/api/races", {
+      method: "POST",
+      body: JSON.stringify({ name: name, target: target, member: owner })
+    }).then(function (race) {
+      var store = apiStored();
+      store[race.code] = { token: race.token, memberId: race.me_id, name: owner };
+      apiStore(store);
+      nameInput.value = "";
+      ownerInput.value = "";
+      renderRaces();
+      toast("“" + race.name + "” açıldı · kod " + race.code);
+    }).catch(function (err) { toast(err.message); });
+  }
+
+  function joinRace(prefillCode) {
+    var codeInput = $("join-code");
+    var nameInput = $("join-name");
+    var code = (prefillCode || codeInput.value || "").trim().toUpperCase();
+    if (!code) { toast("Davet kodunu yaz."); codeInput.focus(); return; }
+    var name = (nameInput.value.trim() || "Misafir").slice(0, 40);
+    apiFetch("/api/races/" + code + "/members", {
+      method: "POST",
+      body: JSON.stringify({ name: name })
+    }).then(function (race) {
+      var store = apiStored();
+      store[race.code] = { token: race.token, memberId: race.me_id, name: name };
+      apiStore(store);
+      codeInput.value = "";
+      nameInput.value = "";
+      renderRaces();
+      toast("“" + race.name + "” yarışmasına katıldın.");
+    }).catch(function (err) { toast(err.message); });
+  }
+
+  /* ---------- sekmeler ---------- */
+  function showPane(which) {
+    ["libs", "badges", "races"].forEach(function (name) {
+      $("pane-" + name).hidden = name !== which;
+      $("tab-" + name).setAttribute("aria-selected", name === which ? "true" : "false");
+    });
+    if (which === "badges") renderBadges();
+    if (which === "races") renderRaces();
+  }
+
+
+  /* ---------- ana ekrana yükleme (PWA) ---------- */
+  var installPrompt = null;
+
+  function isStandalone() {
+    return window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function setupInstall() {
+    var btn = $("install-app");
+    if (!btn) return;
+
+    if (isStandalone()) {
+      btn.style.display = "none";
+      return;
+    }
+
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      installPrompt = event;
+      btn.style.display = "";
+    });
+
+    window.addEventListener("appinstalled", function () {
+      installPrompt = null;
+      btn.style.display = "none";
+      toast("Odam ana ekrana eklendi ✅");
+    });
+
+    // iOS'ta kurulum olayı yok: düğme her zaman görünür, yönerge verir.
+    if (isIOS()) btn.style.display = "";
+
+    btn.addEventListener("click", function () {
+      if (installPrompt) {
+        installPrompt.prompt();
+        installPrompt.userChoice.then(function () {
+          installPrompt = null;
+          btn.style.display = "none";
+        });
+        return;
+      }
+      if (isIOS()) {
+        toast("Safari'de alttaki Paylaş düğmesine dokun, sonra \"Ana Ekrana Ekle\"yi seç.");
+        return;
+      }
+      toast("Tarayıcı menüsünden \"Uygulamayı yükle\" ya da \"Ana ekrana ekle\"yi seç.");
+    });
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/service-worker.js").catch(function () { /* sessiz */ });
+    });
+  }
+
+  setupInstall();
+
   /* ---------- başlat ---------- */
   load();
   renderRoom();
   renderLibraries();
+
+  $("tab-libs").addEventListener("click", function () { showPane("libs"); });
+  $("tab-badges").addEventListener("click", function () { showPane("badges"); });
+  $("tab-races").addEventListener("click", function () { showPane("races"); });
+  $("new-race-btn").addEventListener("click", startRace);
+  $("join-race-btn").addEventListener("click", function () { joinRace(); });
+  $("join-code").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") { event.preventDefault(); joinRace(); }
+  });
+
+  // Davet linkiyle açıldıysa (?katil=KOD) katılım alanını doldur ve o sekmeyi aç.
+  var invite = new URLSearchParams(location.search).get("katil");
+  if (invite) {
+    $("join-code").value = invite.toUpperCase();
+    showPane("races");
+    $("join-hint").textContent = "Davet linkiyle geldin: adını yazıp “Koda katıl”a bas.";
+    setTimeout(function () { $("join-name").focus(); }, 300);
+  }
 })();
 </script>
 </body>
